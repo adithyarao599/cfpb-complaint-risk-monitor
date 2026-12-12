@@ -9,7 +9,7 @@ Sources (public domain, U.S. Census Bureau):
 The script downloads both files, checks they are really CSV (the Census site
 can answer 200 with an HTML "Request Rejected" page), checks that the 50 states
 plus DC add up to the published U.S. total, and writes
-dbt_project/seeds/state_population.csv.
+dbt_project/seeds/census_states.csv.
 
 Usage:
     python -m ingestion.fetch_census
@@ -33,7 +33,7 @@ POPULATION_URL = (
     "2020-2025/state/totals/NST-EST2025-ALLDATA.csv"
 )
 VINTAGE = "2025"
-SEED_PATH = PROJECT_ROOT / "dbt_project" / "seeds" / "state_population.csv"
+SEED_PATH = PROJECT_ROOT / "dbt_project" / "seeds" / "census_states.csv"
 
 STATE_SUMMARY_LEVEL = "040"  # Census summary level for states (incl. DC and PR)
 NATION_SUMMARY_LEVEL = "010"
@@ -82,22 +82,27 @@ def check_totals(states: list[dict[str, str]], nation: dict[str, str]) -> None:
 def build_seed_rows(
     states: list[dict[str, str]], codes: dict[str, tuple[str, str]]
 ) -> list[dict[str, str]]:
-    """Join population rows to USPS codes on FIPS."""
+    """One row per Census state code; population left blank where Census
+    publishes no estimate (American Samoa, Guam, etc.)."""
+    population = {r["STATE"]: r for r in states}
     seed = []
-    for r in states:
-        usps, name = codes[r["STATE"]]
-        if name != r["NAME"]:
-            raise ValueError(f"FIPS {r['STATE']}: name mismatch {name!r} vs {r['NAME']!r}")
+    for fips, (usps, name) in codes.items():
+        pop = population.get(fips)
+        if pop is not None and pop["NAME"] != name:
+            raise ValueError(f"FIPS {fips}: name mismatch {name!r} vs {pop['NAME']!r}")
         seed.append(
             {
                 "state_code": usps,
-                "state_fips": r["STATE"],
+                "state_fips": fips,
                 "state_name": name,
-                "population_2024": r["POPESTIMATE2024"],
-                "population_2025": r["POPESTIMATE2025"],
-                "census_vintage": VINTAGE,
+                "population_2024": pop["POPESTIMATE2024"] if pop else "",
+                "population_2025": pop["POPESTIMATE2025"] if pop else "",
+                "census_vintage": VINTAGE if pop else "",
             }
         )
+    missing = set(population) - set(codes)
+    if missing:
+        raise ValueError(f"Population rows with no state code: {sorted(missing)}")
     return sorted(seed, key=lambda row: row["state_code"])
 
 
