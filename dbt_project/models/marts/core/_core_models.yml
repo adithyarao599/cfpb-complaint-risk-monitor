@@ -1,0 +1,99 @@
+version: 2
+
+models:
+  - name: dim_state
+    description: >
+      One row per USPS state, territory or military mail code. Names and
+      2024/2025 populations come from official Census files; five non-Census
+      codes (AA, AE, AP, FM, PW) are named by hand.
+    columns:
+      - name: state_code
+        description: USPS two-letter code. Primary key.
+        data_tests: [unique, not_null]
+      - name: state_fips
+        description: Census FIPS code; null for the five non-Census codes.
+      - name: state_name
+        description: Full name.
+        data_tests: [not_null]
+      - name: state_type
+        description: State, District, Territory, Military mail or Freely associated state.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['State', 'District', 'Territory', 'Military mail', 'Freely associated state']
+      - name: population_2024
+        description: Census Vintage 2025 estimate for 1 July 2024.
+      - name: population_2025
+        description: Census Vintage 2025 estimate for 1 July 2025.
+      - name: has_population
+        description: True where a Census population exists (50 states, DC, Puerto Rico).
+        data_tests: [not_null]
+
+  - name: dim_date
+    description: One row per calendar day from 2024-01-01 to 2026-12-31.
+    columns:
+      - name: date_day
+        description: The calendar date. Primary key.
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Calendar quarter, 1-4.
+      - name: month
+        description: Month number, 1-12.
+      - name: month_start
+        description: First day of the month; the join key for monthly marts.
+        data_tests: [not_null]
+      - name: year_month
+        description: Month as text, for example 2025-01.
+      - name: month_name
+        description: Short month name, for example Jan.
+      - name: day_of_week
+        description: ISO day of week, 1 = Monday to 7 = Sunday.
+      - name: day_name
+        description: Short day name, for example Mon.
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+
+  - name: dim_company
+    description: >
+      One row per company name in the complaints. Keyed by a hash of the
+      name because the CFPB publishes no company ID.
+    columns:
+      - name: company_key
+        description: md5 hash of the company name. Primary key.
+        data_tests: [unique, not_null]
+      - name: company_name
+        description: Company name as published by the CFPB.
+        data_tests: [unique, not_null]
+      - name: first_complaint_date
+        description: Earliest received date in the loaded slice.
+        data_tests: [not_null]
+      - name: last_complaint_date
+        description: Latest received date in the loaded slice.
+        data_tests: [not_null]
+
+  - name: dim_product
+    description: >
+      One row per product, sub-product and issue combination seen in the
+      complaints, with the short product group and credit reporting flag.
+    columns:
+      - name: product_key
+        description: md5 hash of product, sub-product and issue. Primary key.
+        data_tests: [unique, not_null]
+      - name: product
+        description: CFPB product name.
+        data_tests: [not_null]
+      - name: sub_product
+        description: CFPB sub-product, or 'Not provided'.
+        data_tests: [not_null]
+      - name: issue
+        description: Consumer-chosen issue, or 'Not provided'.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: is_credit_reporting
+        description: True for credit reporting.
+        data_tests: [not_null]

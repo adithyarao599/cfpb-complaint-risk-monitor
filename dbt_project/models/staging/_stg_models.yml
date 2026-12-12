@@ -17,6 +17,10 @@ models:
         description: Date the CFPB received the complaint.
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
 
       - name: date_sent_to_company
         description: Date the CFPB forwarded the complaint to the company.
@@ -54,6 +58,11 @@ models:
         description: >
           USPS two-letter code of the consumer's state, territory or
           military mail region. Null when not provided (about 0.14%).
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_state')
+                field: state_code
 
       - name: zip_code
         description: Consumer ZIP code, masked by the CFPB for privacy.
