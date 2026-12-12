@@ -1,0 +1,37 @@
+# One service: a PostgreSQL 16 database for the complaint pipeline.
+# Start: docker compose up -d     Stop: docker compose down
+# Values like ${POSTGRES_USER} come from the .env file next to this one.
+services:
+  postgres:
+    image: postgres:16            # pinned major version so everyone gets the same database
+    container_name: cfpb_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # host:container. 5432 on this laptop is already used by a local Postgres,
+      # so we expose the container's 5432 on host port 5433 by default.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Named volume: data survives `docker compose down` and container rebuilds.
+      - pgdata:/var/lib/postgresql/data
+      # Scripts here run once, only when the volume is first created.
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+    # Modest memory settings for a ~15M-row table on a 16 GB laptop.
+    command: >
+      postgres
+      -c shared_buffers=1GB
+      -c work_mem=64MB
+      -c maintenance_work_mem=512MB
+    shm_size: 1g                  # Docker's 64 MB default is too small for shared_buffers above
+    healthcheck:
+      # $$ escapes $ so the variable is read inside the container, not by compose
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
