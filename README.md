@@ -10,7 +10,8 @@ It asks one question: **which financial products, issues and companies show risi
 - Source: CFPB Consumer Complaint Database Open Data API (public domain, CC0).
 - Slice: complaints **received 2024-01-01 to 2026-11-30**, downloaded 2026-12-12: **15,123,045 rows**. All 35 months reconcile exactly with the API's own counts.
 - Structured fields only. The CFPB no longer publishes complaint narratives, so there is no text analysis.
-- All data is real. Nothing is simulated or hand-entered.
+- State names and populations come from official U.S. Census Bureau files (state code list and Vintage 2025 population estimates), built by `ingestion/fetch_census.py`, which checks the states sum to the published U.S. total.
+- All complaint data is real; nothing is simulated. Two small pieces are typed by hand and labelled as such: the short product labels in `dbt_project/seeds/product_groups.csv` (11 rows) and the names of five postal codes Census does not list (AA, AE, AP, FM, PW) in `dim_state`.
 - Field details: [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 
 ## Key findings
@@ -23,7 +24,7 @@ It asks one question: **which financial products, issues and companies show risi
 
 ## How to run
 
-Requires Docker Desktop and Python 3.13 on Windows (PowerShell). *dbt steps are added in Session 3.*
+Requires Docker Desktop and Python 3.13 on Windows (PowerShell).
 
 ```powershell
 copy .env.example .env                       # then set your own POSTGRES_PASSWORD
@@ -34,7 +35,12 @@ python -m venv .venv
 .venv\Scripts\python -m ingestion.load       # COPY + upsert into raw.complaints, about 4 minutes
 .venv\Scripts\python -m ingestion.checks --reconcile   # row-count, missing-value and API checks
 .venv\Scripts\python -m unittest discover -s ingestion/tests -t .
+.venv\Scripts\python -m ingestion.fetch_census   # optional: rebuild the committed Census seed
+.\scripts\dbt.ps1 source freshness                # warn if raw data is over 35 days old
+.\scripts\dbt.ps1 build                           # seeds, models and all tests, about 2 minutes
 ```
+
+`scripts/dbt.ps1` loads `.env` into the environment and runs dbt from `dbt_project/`; `profiles.yml` holds no secrets.
 
 ## Tech stack
 

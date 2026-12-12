@@ -22,18 +22,18 @@ A complaint is published after the company responds, or after 15 days, whichever
 
 ## Fields
 
-The API CSV export has 15 columns, in this order. "Contract" means the rule we expect to hold, which dbt tests will check in Session 3.
+The API CSV export has 15 columns, in this order. "Contract" means the rule we expect to hold; dbt tests check these in `stg_complaints` (Session 3).
 
 | # | Column (as delivered) | Our name (staging) | Type | Meaning | Contract / known quirks |
 |---|---|---|---|---|---|
-| 1 | Date received | `date_received` | date | Date the CFPB received the complaint | Never null. API sends a UTC timestamp (`2024-01-02T16:43:33.000Z`); we cast to a date. |
-| 2 | Product | `product` | text | Product the consumer chose, e.g. "Credit card" | Never null. Names change when the CFPB updates its form (2017, 2023, 2026), so we map them to a stable `product_group`. |
+| 1 | Date received | `date_received` | date | Date the CFPB received the complaint | Never null. API sends a timestamp (`2024-01-02T16:43:33.000Z`); staging keeps the first 10 characters as a date. Checked on all 15,123,045 rows: that date always equals the day window the API returned the row for. |
+| 2 | Product | `product` | text | Product the consumer chose, e.g. "Credit card" | Never null. Names change when the CFPB updates its form, but all 11 products in the 2024+ slice already use current names. Mapped to a short `product_group` by a seed; a relationships test fails if a new name appears. |
 | 3 | Sub-product | `sub_product` | text | Finer product, e.g. "Checking account" | Can be null. |
 | 4 | Issue | `issue` | text | Problem the consumer chose, e.g. "Incorrect information on your report" | 91 distinct values since 2024. |
 | 5 | Sub-issue | `sub_issue` | text | Finer issue | Can be null. |
 | 6 | Company public response | `company_public_response` | text | Optional public statement chosen by the company from a fixed list | Mostly null or "chooses not to provide a public response" (8.63M rows). |
-| 7 | Company | `company` | text | Company the complaint is about | Never null. Legal entity name, e.g. "EQUIFAX, INC." |
-| 8 | State | `state` | text | State of the consumer's mailing address | 62 distinct values: 50 states, DC, territories (PR, GU, VI, AS, MP), military mail codes (AA, AE, AP), freely associated states (PW, FM), and one written out: "UNITED STATES MINOR OUTLYING ISLANDS". Can be null. |
+| 7 | Company | `company_name` | text | Company the complaint is about | Never null. Legal entity name, e.g. "EQUIFAX, INC." |
+| 8 | State | `state_code` | text | State of the consumer's mailing address | 62 distinct values: 50 states, DC, territories (PR, GU, VI, AS, MP), military mail codes (AA, AE, AP), freely associated states (PW, FM), and one written out: "UNITED STATES MINOR OUTLYING ISLANDS", which staging turns into `UM`. Can be null. |
 | 9 | ZIP code | `zip_code` | text | Mailing ZIP | Text, not a number (keeps leading zeros). Masked for privacy as 3 digits + `XX` or as `XXXXX`. |
 | 10 | Tags | `tags` | text | Older American / Servicemember flags | Mostly null. Observed: Servicemember (275,009), Older American (98,539), both (24,359). |
 | 11 | Submitted via | `submitted_via` | text | Channel | Web 15,188,955; Phone 50,566; Referral 35,850; Postal mail 20,173. |
@@ -46,8 +46,10 @@ The API CSV export has 15 columns, in this order. "Contract" means the rule we e
 
 | Name | Rule |
 |---|---|
-| `is_relief` | True when `company_response` is "Closed with monetary relief" or "Closed with non-monetary relief". Null when "In progress", because the outcome is not known yet. |
-| `product_group` | Stable product name across CFPB form updates (mapping in a dbt seed, Session 3). |
+| `is_relief` | True for "Closed with monetary relief" or "Closed with non-monetary relief". False for "Closed with explanation" or "Untimely response". Null when "In progress" or missing, because the outcome is not known. Tested by `assert_relief_flag_matches_response`. |
+| `product_group` | Short product label from the hand-written `product_groups` seed (11 rows). |
+| `is_credit_reporting` | True for "Credit reporting or other personal consumer reports". Lets every analysis be shown with and without credit reporting. |
+| Missing values | Staging turns the API's literal `None` and blank strings into SQL null (macro `clean_text`). |
 
 ## Fields that no longer exist
 
