@@ -102,6 +102,14 @@ class LoaderTest(unittest.TestCase):
         failed = {r.name for r in run_checks(self.conn, SCHEMA, self.tmp) if not r.passed}
         self.assertEqual(failed, {"no_missing_company"})
 
+    def test_checks_fail_when_missing_responses_exceed_tolerance(self) -> None:
+        # Simulated bad data (edited in code): 1 of 5 responses missing = 20%, above the 0.1% tolerance.
+        bad = [r[:] for r in self.rows]
+        bad[3][12] = "None"
+        load_file(self.conn, self.write_day(bad), SCHEMA)
+        failed = {r.name for r in run_checks(self.conn, SCHEMA, self.tmp) if not r.passed}
+        self.assertEqual(failed, {"no_missing_company_response"})
+
     def test_checks_catch_unloaded_file(self) -> None:
         load_file(self.conn, self.write_day(self.rows), SCHEMA)
         self.write_day(self.rows, name="complaints_2024-01-03.csv.gz")   # on disk, never loaded

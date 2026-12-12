@@ -22,11 +22,20 @@ from psycopg import sql
 from ingestion.config import RAW_DIR, db_conninfo, setup_logging
 from ingestion.fetch import API_URL, build_session
 
-# Columns the CFPB always fills (verified 2026-12-12 on a 33,932-row day).
-REQUIRED_COLUMNS = [
-    "complaint_id", "date_received", "product", "issue", "company",
-    "submitted_via", "company_response", "timely_response",
-]
+# Column -> largest share of rows allowed to be missing.
+# 0.0 = must always be filled. company_response gets a small tolerance because real
+# data has rare gaps (complaint 8095891, received 2024-01-03, has none). A zero-tolerance
+# rule there would fail on harmless rows and teach people to ignore failing checks.
+MISSING_TOLERANCE = {
+    "complaint_id": 0.0,
+    "date_received": 0.0,
+    "product": 0.0,
+    "issue": 0.0,
+    "company": 0.0,
+    "submitted_via": 0.0,
+    "timely_response": 0.0,
+    "company_response": 0.001,
+}
 
 log = logging.getLogger("ingestion.checks")
 
@@ -52,11 +61,13 @@ def run_checks(conn: psycopg.Connection, schema: str = "raw", raw_dir: Path = RA
                                f"table {total:,} vs files {logged:,}"))
 
     # The API writes missing values as the text 'None'; treat that, '' and NULL as missing.
-    for col in REQUIRED_COLUMNS:
+    for col, tolerance in MISSING_TOLERANCE.items():
         missing = conn.execute(sql.SQL(
             "select count(*) from {}.complaints where coalesce(nullif({c}, 'None'), '') = ''"
         ).format(s, c=sql.Identifier(col))).fetchone()[0]
-        results.append(CheckResult(f"no_missing_{col}", missing == 0, f"{missing:,} missing"))
+        share = missing / total if total else 0.0
+        results.append(CheckResult(f"no_missing_{col}", share <= tolerance,
+                                   f"{missing:,} missing ({100 * share:.4f}%, allowed {100 * tolerance:g}%)"))
 
     bad_ids = conn.execute(sql.SQL(
         "select count(*) from {}.complaints where complaint_id !~ '^[0-9]+$'"
