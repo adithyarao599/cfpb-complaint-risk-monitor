@@ -1,0 +1,58 @@
+name: cfpb_complaints
+version: "1.0.0"
+config-version: 2
+
+# Which entry in profiles.yml holds the database connection.
+profile: cfpb
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # The complaint slice we load (ADR-002). Tests check dates stay inside it.
+  load_start_date: "2024-01-01"
+  load_end_date: "2026-11-30"
+  # dim_date covers whole calendar years around the loaded slice.
+  date_spine_start: "2024-01-01"
+  date_spine_end: "2026-12-31"
+
+models:
+  cfpb_complaints:
+    # Staging only cleans and renames. Views cost no storage and always
+    # reflect the latest raw data.
+    staging:
+      +schema: staging
+      +materialized: view
+    # Marts are what dashboards read. Tables are computed once per build,
+    # so Power BI does not re-run the cleaning on 15M rows each refresh.
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  cfpb_complaints:
+    +schema: staging
+    census_states:
+      # Without these types dbt guesses: '06' (California's FIPS code)
+      # would become the integer 6.
+      +column_types:
+        state_code: text
+        state_fips: text
+        state_name: text
+        population_2024: bigint
+        population_2025: bigint
+        census_vintage: text
+    product_groups:
+      +column_types:
+        product: text
+        product_group: text
+        is_credit_reporting: boolean
+
+flags:
+  # Do not send anonymous usage events to dbt Labs.
+  send_anonymous_usage_stats: false

@@ -1,0 +1,12 @@
+product,product_group,is_credit_reporting
+Checking or savings account,Bank account,false
+Credit card,Credit card,false
+Credit reporting or other personal consumer reports,Credit reporting,true
+Debt collection,Debt collection,false
+Debt or credit management,Debt management,false
+"Money transfer, virtual currency, or money service",Money transfer,false
+Mortgage,Mortgage,false
+"Payday loan, title loan, personal loan, or advance loan",Personal loan,false
+Prepaid card,Prepaid card,false
+Student loan,Student loan,false
+Vehicle loan or lease,Vehicle loan,false
