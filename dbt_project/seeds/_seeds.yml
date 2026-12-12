@@ -1,0 +1,41 @@
+version: 2
+
+seeds:
+  - name: census_states
+    description: >
+      Official U.S. Census Bureau state codes (state.txt) joined to the
+      Vintage 2025 state population estimates (NST-EST2025-ALLDATA.csv).
+      Built by `python -m ingestion.fetch_census`, which checks that the 50
+      states plus DC sum to the published U.S. total. Population is blank
+      for territories that Census publishes no estimate for.
+    columns:
+      - name: state_code
+        description: USPS two-letter code.
+        data_tests: [unique, not_null]
+      - name: state_fips
+        description: Census FIPS code, text to keep the leading zero.
+        data_tests: [unique, not_null]
+      - name: state_name
+        description: Official Census name.
+        data_tests: [not_null]
+      - name: population_2024
+        description: Census population estimate for 1 July 2024.
+      - name: population_2025
+        description: Census population estimate for 1 July 2025.
+      - name: census_vintage
+        description: Census estimates vintage the populations come from.
+
+  - name: product_groups
+    description: >
+      Hand-written mapping from CFPB product name to a short label, plus a
+      credit reporting flag. Covers the 11 products seen in 2024+ data.
+    columns:
+      - name: product
+        description: CFPB product name, exactly as published.
+        data_tests: [unique, not_null]
+      - name: product_group
+        description: Short label for charts.
+        data_tests: [unique, not_null]
+      - name: is_credit_reporting
+        description: True only for the credit reporting product.
+        data_tests: [not_null]
