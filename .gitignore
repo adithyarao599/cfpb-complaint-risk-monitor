@@ -1,0 +1,30 @@
+# Secrets: only .env.example is committed
+.env
+
+# Raw data is downloaded by the ingestion script, never committed
+data/
+*.zip
+*.csv
+!dbt_project/seeds/*.csv
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# dbt build output
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+logs/
+
+# Docker volume data, if ever bind-mounted locally
+pgdata/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

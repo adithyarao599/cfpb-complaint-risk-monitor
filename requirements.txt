@@ -1,0 +1,8 @@
+# Exact versions, tested together on Python 3.13 (2026-12-12).
+# Install: python -m venv .venv ; .venv\Scripts\python -m pip install -r requirements.txt
+requests==2.34.2          # HTTP calls to the CFPB API
+pandas==3.1.2             # reading CSV chunks, analysis
+psycopg[binary]==3.3.10   # PostgreSQL driver for Python
+matplotlib==3.11.2        # charts in the analysis notebook
+dbt-core==1.12.8          # pinned stable (pip otherwise picks a beta)
+dbt-postgres==1.11.0      # dbt adapter for PostgreSQL
