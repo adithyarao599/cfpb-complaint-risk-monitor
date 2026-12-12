@@ -1,0 +1,111 @@
+version: 2
+
+models:
+  - name: stg_complaints
+    description: >
+      One row per CFPB complaint received 2024-01-01 to 2026-11-30, cleaned
+      and typed. Grain: complaint_id. No aggregation and no business rules
+      beyond cleaning and two flags (is_relief, product_group).
+    columns:
+      - name: complaint_id
+        description: CFPB complaint number.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: date_received
+        description: Date the CFPB received the complaint.
+        data_tests:
+          - not_null
+
+      - name: date_sent_to_company
+        description: Date the CFPB forwarded the complaint to the company.
+        data_tests:
+          - not_null
+
+      - name: product
+        description: CFPB product name as published.
+        data_tests:
+          - not_null
+          # Fails if CFPB adds or renames a product that the mapping
+          # seed does not know about yet.
+          - relationships:
+              arguments:
+                to: ref('product_groups')
+                field: product
+
+      - name: sub_product
+        description: CFPB sub-product. Null for 5 complaints.
+
+      - name: issue
+        description: >
+          Issue chosen by the consumer. Null for 6 complaints where the
+          source has no issue.
+
+      - name: sub_issue
+        description: Sub-issue chosen by the consumer. Often null by design.
+
+      - name: company_name
+        description: Company the complaint is about, as named by the CFPB.
+        data_tests:
+          - not_null
+
+      - name: state_code
+        description: >
+          USPS two-letter code of the consumer's state, territory or
+          military mail region. Null when not provided (about 0.14%).
+
+      - name: zip_code
+        description: Consumer ZIP code, masked by the CFPB for privacy.
+
+      - name: tags
+        description: "'Older American', 'Servicemember' or both; mostly null."
+
+      - name: submitted_via
+        description: Channel used to submit the complaint.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                # The four channels seen in the 2024+ data (profiling query 5).
+                values: ['Web', 'Phone', 'Referral', 'Postal mail']
+
+      - name: company_response
+        description: >
+          How the company closed the complaint, or 'In progress'.
+          Null for 13 complaints where the source has no response.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 'Closed with explanation'
+                  - 'Closed with non-monetary relief'
+                  - 'Closed with monetary relief'
+                  - 'In progress'
+                  - 'Untimely response'
+
+      - name: company_public_response
+        description: Optional public statement chosen by the company.
+
+      - name: is_timely
+        description: True if the company responded within the CFPB time limit.
+        data_tests:
+          - not_null
+
+      - name: is_relief
+        description: >
+          True for monetary or non-monetary relief, false for closed with
+          explanation or untimely response, null while 'In progress' or when
+          the response is missing.
+
+      - name: product_group
+        description: Short product label from the product_groups seed.
+        data_tests:
+          - not_null
+
+      - name: is_credit_reporting
+        description: >
+          True for credit reporting complaints, which are about 87-91% of
+          volume. Lets every analysis be shown with and without them.
+        data_tests:
+          - not_null

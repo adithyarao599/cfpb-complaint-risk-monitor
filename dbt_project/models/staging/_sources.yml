@@ -1,0 +1,34 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Tables written by the Python ingestion step (ingestion/load.py).
+      dbt only reads these; it never writes to the raw schema.
+    schema: raw
+    tables:
+      - name: complaints
+        description: >
+          One row per CFPB complaint, exactly as the CFPB search API exports
+          it. Every column is text: the missing-value marker is the literal
+          string 'None' and dates are ISO timestamps such as
+          2024-01-02T16:43:33.000Z.
+        config:
+          # Freshness is measured on when we loaded rows, not on complaint
+          # dates. We refresh once a month, so warn after 35 days without a
+          # load and fail after 60.
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 35, period: day}
+            error_after: {count: 60, period: day}
+        columns:
+          - name: complaint_id
+            description: CFPB complaint number. Primary key of this table.
+          - name: _loaded_at
+            description: When the loader last inserted or updated this row.
+
+      - name: _load_log
+        description: One row per daily file the loader has loaded, with its row count.
+        columns:
+          - name: source_file
+            description: Path of the loaded file relative to data/raw.
