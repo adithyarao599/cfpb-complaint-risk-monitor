@@ -28,3 +28,6 @@ pgdata/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Small real-data fixture for loader tests
+!ingestion/tests/fixtures/*.csv
