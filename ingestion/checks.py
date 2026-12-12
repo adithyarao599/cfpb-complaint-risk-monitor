@@ -23,14 +23,15 @@ from ingestion.config import RAW_DIR, db_conninfo, setup_logging
 from ingestion.fetch import API_URL, build_session
 
 # Column -> largest share of rows allowed to be missing.
-# 0.0 = must always be filled. company_response gets a small tolerance because real
-# data has rare gaps (complaint 8095891, received 2024-01-03, has none). A zero-tolerance
-# rule there would fail on harmless rows and teach people to ignore failing checks.
+# 0.0 = must always be filled. issue and company_response get a small tolerance because
+# real data has rare gaps (full load 2026-12-12: 6 complaints without an issue, 13 without
+# a response). A zero-tolerance rule there would fail on harmless rows and teach people
+# to ignore failing checks.
 MISSING_TOLERANCE = {
     "complaint_id": 0.0,
     "date_received": 0.0,
     "product": 0.0,
-    "issue": 0.0,
+    "issue": 0.001,
     "company": 0.0,
     "submitted_via": 0.0,
     "timely_response": 0.0,

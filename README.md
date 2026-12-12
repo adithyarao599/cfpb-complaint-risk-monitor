@@ -8,7 +8,7 @@ It asks one question: **which financial products, issues and companies show risi
 ## Data
 
 - Source: CFPB Consumer Complaint Database Open Data API (public domain, CC0).
-- Slice: complaints **received from 2024-01-01 onward** (about 15.3 million rows when checked on 2026-12-12).
+- Slice: complaints **received 2024-01-01 to 2026-11-30**, downloaded 2026-12-12: **15,123,045 rows**. All 35 months reconcile exactly with the API's own counts.
 - Structured fields only. The CFPB no longer publishes complaint narratives, so there is no text analysis.
 - All data is real. Nothing is simulated or hand-entered.
 - Field details: [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
@@ -23,7 +23,18 @@ It asks one question: **which financial products, issues and companies show risi
 
 ## How to run
 
-*TODO: full command sequence.*
+Requires Docker Desktop and Python 3.13 on Windows (PowerShell). *dbt steps are added in Session 3.*
+
+```powershell
+copy .env.example .env                       # then set your own POSTGRES_PASSWORD
+docker compose up -d                         # Postgres 16 on localhost:5433
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m ingestion.fetch      # ~1,065 daily API downloads, about 4 hours, resumable
+.venv\Scripts\python -m ingestion.load       # COPY + upsert into raw.complaints, about 4 minutes
+.venv\Scripts\python -m ingestion.checks --reconcile   # row-count, missing-value and API checks
+.venv\Scripts\python -m unittest discover -s ingestion/tests -t .
+```
 
 ## Tech stack
 
