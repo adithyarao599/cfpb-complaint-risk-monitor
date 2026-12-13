@@ -97,3 +97,74 @@ models:
       - name: is_credit_reporting
         description: True for credit reporting.
         data_tests: [not_null]
+
+  - name: fct_complaints
+    description: >
+      Fact table. Grain: one row per complaint. Holds the keys to
+      dim_company, dim_product, dim_state and dim_date, the dates, the
+      company's response and the outcome flags.
+    columns:
+      - name: complaint_id
+        description: CFPB complaint number. Primary key.
+        data_tests: [unique, not_null]
+      - name: company_key
+        description: Key to dim_company.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: product_key
+        description: Key to dim_product (product + sub-product + issue).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: state_code
+        description: Key to dim_state. Null when the consumer gave no state.
+      - name: date_received
+        description: Date the CFPB received the complaint. Key to dim_date.
+        data_tests: [not_null]
+      - name: month_start
+        description: First day of the month received; used by monthly marts.
+        data_tests: [not_null]
+      - name: date_sent_to_company
+        description: Date the CFPB forwarded the complaint.
+      - name: days_to_send
+        description: Days from received to sent to the company (median 0).
+        data_tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1000
+      - name: sub_issue
+        description: Consumer-chosen sub-issue, often null.
+      - name: zip_code
+        description: Masked consumer ZIP code.
+      - name: tags
+        description: Older American / Servicemember tags.
+      - name: submitted_via
+        description: Channel used to submit the complaint.
+      - name: company_response
+        description: How the company closed the complaint, or 'In progress'.
+      - name: company_public_response
+        description: Optional public statement chosen by the company.
+      - name: is_timely
+        description: True if the company responded within the CFPB time limit.
+        data_tests: [not_null]
+      - name: is_relief
+        description: True for any relief; null while in progress or missing.
+      - name: is_monetary_relief
+        description: True for monetary relief only; null while in progress or missing.
+      - name: is_in_progress
+        description: True while the company response is 'In progress'.
+        data_tests: [not_null]
+      - name: is_response_mature
+        description: >
+          True when received on or before the response maturity cutoff
+          (var response_maturity_cutoff, 2026-09-30). Response-quality
+          rates use only these complaints.
+        data_tests: [not_null]

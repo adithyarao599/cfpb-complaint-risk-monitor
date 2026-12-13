@@ -1,0 +1,205 @@
+version: 2
+
+models:
+  - name: mart_monthly_product
+    description: >
+      Complaint trend per product group. Grain: one row per month and
+      product group (35 months x 11 groups), zero-filled. Rates and changes
+      are fractions (0.25 = 25%). Timely and relief rates are null for
+      months after the response maturity cutoff.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, product_group]
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: is_credit_reporting
+        description: True for credit reporting.
+      - name: complaints
+        description: Complaints received in the month.
+        data_tests: [not_null]
+      - name: prev_month_complaints
+        description: Complaints in the previous month (LAG 1).
+      - name: same_month_last_year_complaints
+        description: Complaints in the same month a year earlier (LAG 12); null in 2024.
+      - name: mom_growth
+        description: Month-over-month change as a fraction.
+      - name: yoy_growth
+        description: Year-over-year change as a fraction; null in 2024.
+      - name: rolling_3m_avg
+        description: Average complaints over this and the two previous months.
+      - name: share_of_month
+        description: This group's share of all complaints in the month.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: share_of_month_ex_credit_reporting
+        description: Share of the month's non-credit-reporting complaints; null for credit reporting.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: is_response_mature
+        description: True when the whole month is on or before the maturity cutoff.
+        data_tests: [not_null]
+      - name: timely_rate
+        description: Share of complaints answered on time. Null for immature months.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: relief_rate
+        description: Share of closed complaints that got relief. Null for immature months.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: mart_company_scorecard
+    description: >
+      Response quality per company and product group over the 12 months
+      ending at the response maturity cutoff (2025-10-01 to 2026-09-30).
+      Companies with at least var scorecard_min_complaints (100) complaints
+      in a product are ranked against each other; smaller ones have null
+      ranks. Rates are fractions. A low relief rate is a prompt to look
+      closer, not proof of poor treatment: product mix and complaint type
+      differ between companies.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_key, product_group]
+    columns:
+      - name: company_key
+        description: Key to dim_company.
+        data_tests: [not_null]
+      - name: company_name
+        description: Company name as published by the CFPB.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: complaints
+        description: Complaints in the window.
+        data_tests: [not_null]
+      - name: closed_complaints
+        description: Complaints with a known outcome (relief or not).
+      - name: untimely_complaints
+        description: Complaints not answered within the CFPB time limit.
+      - name: share_of_product_complaints
+        description: This company's share of the product group's complaints.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: timely_rate
+        description: Share answered on time.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: relief_rate
+        description: Share of closed complaints with monetary or non-monetary relief.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: monetary_relief_rate
+        description: Share of closed complaints with monetary relief.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: product_timely_rate
+        description: Timely rate of the whole product group (benchmark).
+      - name: product_relief_rate
+        description: Relief rate of the whole product group (benchmark).
+      - name: relief_rate_vs_product
+        description: Company relief rate minus the product benchmark; negative = below peers.
+      - name: is_ranked
+        description: True when the company has at least 100 complaints in this product.
+        data_tests: [not_null]
+      - name: ranked_companies_in_product
+        description: How many companies are ranked in this product group.
+      - name: volume_rank_in_product
+        description: 1 = most complaints among ranked companies in the product.
+      - name: relief_rate_percentile
+        description: 0 = lowest relief rate among ranked companies in the product, 1 = highest.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: timely_rate_percentile
+        description: 0 = lowest timely rate among ranked companies in the product, 1 = highest.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: mart_emerging_issues
+    description: >
+      Unusual monthly jumps per product group and issue. Grain: one row per
+      month, product group and issue (zero-filled). Each month is compared
+      with the 12 months before it using a z-score. Flagged when z >= 2,
+      complaints >= 50 and the issue had complaints in each of the previous
+      12 months. Mean and standard deviation are pulled up by single big
+      spikes; Session 5 compares this with a robust median/MAD version.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, product_group, issue]
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: issue
+        description: Consumer-chosen issue, or 'Not provided'.
+        data_tests: [not_null]
+      - name: complaints
+        description: Complaints about this issue in the month.
+        data_tests: [not_null]
+      - name: trailing_12m_mean
+        description: Average monthly complaints over the previous 12 months.
+      - name: trailing_12m_sd
+        description: Sample standard deviation over the previous 12 months.
+      - name: is_established
+        description: True when the issue had complaints in each of the previous 12 months.
+        data_tests: [not_null]
+      - name: z_score
+        description: (complaints - trailing mean) / trailing sd. Null without 12 months of history or when sd is 0.
+      - name: is_emerging
+        description: True when established, z >= 2 and complaints >= 50.
+        data_tests: [not_null]
+      - name: is_latest_month
+        description: True for the newest month in the data (2026-11).
+        data_tests: [not_null]
+
+  - name: mart_state_rates
+    description: >
+      Complaints per 100,000 residents by state over the latest 12 loaded
+      months (2025-12-01 to 2026-11-30), with and without credit reporting.
+      Grain: one row per state code in dim_state. Rates and ranks exist
+      only where Census publishes a population (50 states, DC, Puerto
+      Rico). Complaints with no state are excluded.
+    columns:
+      - name: state_code
+        description: USPS code. Primary key.
+        data_tests: [unique, not_null]
+      - name: state_name
+        description: Full name.
+      - name: state_type
+        description: State, District, Territory, Military mail or Freely associated state.
+      - name: population_2025
+        description: Census Vintage 2025 estimate for 1 July 2025.
+      - name: complaints_12m
+        description: Complaints in the window from consumers in this state.
+        data_tests: [not_null]
+      - name: complaints_12m_ex_credit_reporting
+        description: Same, excluding credit reporting.
+        data_tests: [not_null]
+      - name: complaints_per_100k
+        description: complaints_12m per 100,000 residents.
+      - name: complaints_per_100k_ex_credit_reporting
+        description: Non-credit-reporting complaints per 100,000 residents.
+      - name: rank_per_100k
+        description: 1 = highest rate among the 52 areas with a population.
+      - name: rank_per_100k_ex_credit_reporting
+        description: Same ranking without credit reporting.
