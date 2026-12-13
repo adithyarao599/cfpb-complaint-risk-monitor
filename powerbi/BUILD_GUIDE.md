@@ -682,7 +682,12 @@ line chart shows only one dot (November).
 3. **Y-axis**: `mart_emerging_issues` → `complaints` (rename to
    `Complaints`) and the measure **Alert Threshold**.
 4. In **Format visual → Visual**:
-   - **Legend** off, **Series labels** on.
+   - **Legend** on, **Position: Top left**; **Series labels** off. Series
+     labels sit at the end of each line, and for issues whose count ends
+     close to the threshold (for example Credit card, *Closing your
+     account*: 728 against about 670) Power BI hides one label to avoid an
+     overlap. A legend names both lines for every issue. The mockup shows
+     series labels because its example issue ends well above the line.
    - **X-axis → Type** → **Continuous**; axis titles off.
    - **Lines**: choose **Alert Threshold** in the series dropdown at the
      top of the section, then set **Line style** → **Dashed** and
@@ -786,6 +791,10 @@ the three *Flagged …* measures instead (step 3.4).
 **The flagged-issues card shows 1 instead of 9.** A table row is selected and
 cross-filters the card. Set the card to **None** in Edit interactions
 (step 3.4, point 8).
+
+**The Alert Threshold label does not appear, though "Show for this series" is on.**
+The two lines end too close together, so Power BI hides one series label.
+Use the legend at the top left instead (step 3.5).
 
 **Alert Threshold line is missing.** No table row is selected, or that
 month has less than 12 months of history. Click a row in the page 3 table.
