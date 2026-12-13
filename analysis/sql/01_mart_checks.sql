@@ -57,3 +57,34 @@ select
 from marts.mart_state_rates
 where rank_per_100k <= 5 or rank_per_100k >= 50
 order by rank_per_100k;
+
+-- 5. Product relief benchmarks in the scorecard window (ADR-013).
+select distinct
+    product_group,
+    product_relief_rate,
+    product_timely_rate
+from marts.mart_company_scorecard
+order by product_relief_rate;
+
+-- 6. Issue history used to set the emerging-issue guards (ADR-014):
+--    how many product/issue pairs first appeared after January 2024, and
+--    the distribution of pair counts in the latest month.
+with first_seen as (
+    select product_group, issue, min(month_start) as first_month
+    from marts.mart_emerging_issues
+    where complaints > 0
+    group by product_group, issue
+)
+
+select
+    count(*)                                              as product_issue_pairs,
+    count(*) filter (where first_month > date '2024-01-01') as first_seen_after_jan_2024
+from first_seen;
+
+select
+    percentile_cont(0.5) within group (order by complaints) as median_pair_complaints,
+    count(*)                                                as pairs_with_complaints,
+    count(*) filter (where complaints >= 50)                as pairs_at_or_above_floor
+from marts.mart_emerging_issues
+where is_latest_month
+  and complaints > 0;
