@@ -158,6 +158,33 @@ DEFINE
                 + 2 * SUM ( mart_emerging_issues[trailing_12m_sd] )
         )
 
+    // 15-17. Values for the page 3 table, for flagged issues in the newest
+    //     month only. The condition lives inside the measures, not in visual
+    //     filters on the table: when a table row is clicked, Power BI passes
+    //     the table's own filters on to the other visuals too, so a visual
+    //     filter "latest month only" would cut the line chart down to one
+    //     month. Rows where all three are blank are hidden automatically.
+    MEASURE mart_emerging_issues[Flagged Complaints] =
+        CALCULATE (
+            SUM ( mart_emerging_issues[complaints] ),
+            mart_emerging_issues[is_latest_month] = TRUE (),
+            mart_emerging_issues[is_emerging] = TRUE ()
+        )
+
+    MEASURE mart_emerging_issues[Flagged 12-Month Average] =
+        CALCULATE (
+            SUM ( mart_emerging_issues[trailing_12m_mean] ),
+            mart_emerging_issues[is_latest_month] = TRUE (),
+            mart_emerging_issues[is_emerging] = TRUE ()
+        )
+
+    MEASURE mart_emerging_issues[Flagged z] =
+        CALCULATE (
+            SUM ( mart_emerging_issues[z_score] ),
+            mart_emerging_issues[is_latest_month] = TRUE (),
+            mart_emerging_issues[is_emerging] = TRUE ()
+        )
+
     // 14. Complaints per 100,000 residents without credit reporting, summed
     //     over the selected states. Areas with no Census population
     //     (territories other than Puerto Rico, military mail) are left out
@@ -231,3 +258,17 @@ ROW (
     "flagged issues latest month", [Flagged Issues Latest Month],
     "per 100k ex credit reporting", [Complaints per 100k ex Credit Reporting]
 )
+
+// Check 5: page 3 table. Expected: 9 rows; the top row is Money transfer,
+// "Money was not available when promised", 407 complaints, 246.4, z 5.09.
+EVALUATE
+FILTER (
+    ADDCOLUMNS (
+        SUMMARIZE ( mart_emerging_issues, mart_emerging_issues[product_group], mart_emerging_issues[issue] ),
+        "complaints", [Flagged Complaints],
+        "12-month avg", [Flagged 12-Month Average],
+        "z", [Flagged z]
+    ),
+    NOT ISBLANK ( [z] )
+)
+ORDER BY [z] DESC

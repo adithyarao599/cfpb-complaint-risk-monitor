@@ -230,7 +230,7 @@ Running the code only tests the measures; it does not keep them.
 1. Click **Update model with changes** at the top.
 2. If that button is greyed out or shows **(0)**, use the small grey link
    **Update model: Add new measure** that sits just above each `MEASURE`
-   line instead. Scroll to the top and click each link in turn, 14 in
+   line instead. Scroll to the top and click each link in turn, 17 in
    total. Each link disappears once its measure is added.
 3. Check the **Data** pane: the measures now appear inside their tables
    with a calculator icon. For example, `Total Complaints` is inside
@@ -254,20 +254,20 @@ Formatting decides how numbers look on cards and labels.
    **Timely Rate**, **Relief Rate**, **Company Relief Rate**, **Company
    Timely Rate**, **Product Relief Benchmark** and **Relief Gap vs
    Product**.
-7. Set **Flagged Issues Latest Month** and **Alert Threshold** to **Whole
+7. Set **Flagged Issues Latest Month**, **Alert Threshold** and
+   **Flagged Complaints** to **Whole
    number**.
 8. Set **Complaints per 100k ex Credit Reporting** to **Decimal number**
    with **1** decimal place.
 
-### 5.4 Format two columns used on page 3
+### 5.4 Format the page 3 table measures
 
 Still in Table view:
 
-1. Expand `mart_emerging_issues` in the Data pane and click the column
-   `z_score`. The **Column tools** tab appears.
-2. Set **Format** to **Decimal number** with **2** decimal places.
-3. Click `trailing_12m_mean`, set **Decimal number**, **1** decimal place,
-   and turn on the **comma** (thousands separator).
+1. Click the measure **Flagged 12-Month Average** (in
+   `mart_emerging_issues`). Set **Format** to **Decimal number**, **1**
+   decimal place, and turn on the **comma**.
+2. Click **Flagged z**. Set **Decimal number**, **2** decimal places.
 
 ### 5.5 Optional tidy-up
 
@@ -644,36 +644,34 @@ month, and which states complain most for their population.
 
 #### 3.4 Table: flagged issues
 
-1. Add a **Table** and drag into **Columns**, renaming each:
+This table uses three measures that already contain the "November 2026,
+flagged only" condition. Do **not** add visual filters to it. If the table
+is filtered with `is_latest_month` / `is_emerging` in the Filters pane,
+clicking a row passes those filters on to the line chart too, and the
+line chart shows only one dot (November).
+
+1. Add a **Table** and drag into **Columns**, renaming each (skill D):
    - `mart_emerging_issues` → `product_group` → `Product`
-   - `issue` → `Issue`
-   - `complaints` → `Complaints`
-   - `trailing_12m_mean` → `12-month avg`
-   - `z_score` → `z`
-   **Important:** the last three must be **summed**, not "Don't
-   summarize". Set this on the columns themselves first: in **Table
-   view**, click `complaints`, `trailing_12m_mean` and `z_score` (in
-   `mart_emerging_issues`) one at a time and set **Column tools →
-   Summarization → Sum**. Then, in the table's Columns well, click the
-   down-arrow next to each of `Complaints`, `12-month avg` and `z` and
-   make sure **Sum** is ticked. If it still will not change, remove the
-   field and drag it in again. If
-   a number column is set to *Don't summarize*, Power BI treats its value
-   as part of the row's identity. Clicking a row would then filter the
-   line chart to "complaints = 407 and z = 5.09", which only November
-   matches, and the line chart would show a single dot.
-2. Add two visual filters (skill G), ticking **True** for both:
-   - `is_latest_month`: only November 2026.
-   - `is_emerging`: only flagged rows.
-3. Click the **z** column header so the largest z is at the top (5.09).
-4. **Format visual → Visual → Totals** → off. A sum of z-scores means
+   - `mart_emerging_issues` → `issue` → `Issue`
+   - measure **Flagged Complaints** → `Complaints`
+   - measure **Flagged 12-Month Average** → `12-month avg`
+   - measure **Flagged z** → `z`
+2. The table starts out listing every product and issue, then shrinks to
+   **9 rows** once the measures are in. Power BI hides rows where every
+   measure is blank, and the measures are blank for anything not flagged
+   in November 2026.
+3. Open the **Filters** pane and check that **Filters on this visual**
+   holds no `is_latest_month` or `is_emerging` filter. If one is there,
+   remove it (the **×** on its card).
+4. Click the **z** column header so the largest z is at the top (5.09).
+5. **Format visual → Visual → Totals** → off. A total of z-scores means
    nothing.
-5. Title: `Flagged in November 2026`.
-6. Position: Horizontal **24**, Vertical **180**, Width **748**, Height
+6. Title: `Flagged in November 2026`.
+7. Position: Horizontal **24**, Vertical **180**, Width **748**, Height
    **290**.
-7. Stop row clicks from changing the card: with the table selected, go to
+8. Stop row clicks from changing the card: with the table selected, go to
    **Format → Edit interactions** and click **None** on the **Flagged
-   Issues** card (and on the state bar chart). Click **Edit interactions**
+   Issues** card and on the state bar chart. Click **Edit interactions**
    again to finish. The card then always shows 9, and clicking a row
    filters only the line chart.
 
@@ -781,13 +779,13 @@ should show 18.4%.
 selected. Turn on **Single select** in the page 2 slicer.
 
 **The page 3 line chart shows one dot (November 2026) after clicking a row.**
-A number column in the table is set to *Don't summarize*, so the click
-filters on its value too. Set `Complaints`, `12-month avg` and `z` to **Sum**
-(step 3.4).
+The table has visual filters (`is_latest_month`, `is_emerging`), and a
+row click passes them on to the line chart. Remove those filters and use
+the three *Flagged …* measures instead (step 3.4).
 
 **The flagged-issues card shows 1 instead of 9.** A table row is selected and
 cross-filters the card. Set the card to **None** in Edit interactions
-(step 3.4, point 7).
+(step 3.4, point 8).
 
 **Alert Threshold line is missing.** No table row is selected, or that
 month has less than 12 months of history. Click a row in the page 3 table.
