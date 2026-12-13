@@ -16,7 +16,13 @@ It asks one question: **which financial products, issues and companies show risi
 
 ## Key findings
 
-*TODO: added in Session 5. Every finding is backed by a saved query.*
+Full detail and sources: [INSIGHTS.md](INSIGHTS.md). Every number comes from a saved query in `analysis/sql/` or the notebook.
+
+1. **Credit reporting is 91.2% of 2026 complaints.** Total volume grew 40.9% (Jan–Nov 2026 vs 2025), but only 6.5% without credit reporting.
+2. **A one-month surge in January 2025** (money transfer 1,731 → 49,743, mostly two companies) makes money transfer look 53.9% lower in 2026 than it really is.
+3. **Student loan complaints are answered on time 65.6% of the time**, versus 90.8–99.9% for other products; two servicers account for 98.1% of the late responses.
+4. **Credit card relief fell from 39.0% (2024) to 26.9%** (12 months to September 2026), and it fell inside seven of the eight largest issuers.
+5. **Five issues spiked in November 2026 under three different detection methods**; the share-based method cut the January 2025 false-alarm burst from 62 flags to 11.
 
 ## Pipeline
 
@@ -49,9 +55,15 @@ python -m venv .venv
 .\scripts\dbt.ps1 build                           # seeds, models and 113 tests, about 4 minutes
 .\scripts\dbt.ps1 docs generate                   # then: .\scripts\dbt.ps1 docs serve
 .venv\Scripts\python scripts/lineage_to_mermaid.py # refresh docs/LINEAGE.md
+.venv\Scripts\jupyter-execute --inplace analysis/notebooks/01_early_warning_validation.ipynb
 ```
 
 `scripts/dbt.ps1` loads `.env` into the environment and runs dbt from `dbt_project/`; `profiles.yml` holds no secrets.
+
+## Analysis
+
+- `analysis/sql/`: profiling, mart checks, a cohort (vintage) view, DENSE_RANK, running total, top-N per group, and the insight queries.
+- `analysis/notebooks/01_early_warning_validation.ipynb`: recomputes the dbt z-scores in pandas, then compares them with median/MAD z-scores on counts and on share of product. Charts in `analysis/figures/`.
 
 ## Tech stack
 
@@ -68,6 +80,13 @@ PostgreSQL 16 (Docker), dbt (dbt-postgres), Python (requests, pandas, psycopg, m
 - **Thresholds are judgement calls:** 100 complaints to be ranked, z ≥ 2 and 50 complaints for an emerging issue, a 12-month baseline. They are variables in `dbt_project.yml`, with reasons in [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Emerging-issue flags burst when everything rises at once** (62 of 113 established issues in January 2025). A count-based z-score cannot separate a market-wide surge from an issue-specific one.
 - **Populations are 2025 estimates** applied to a December 2025 to November 2026 window.
+
+## What I would do next
+
+- Add the share-of-product robust z-score to `mart_emerging_issues`, and flag only when count and share methods agree.
+- Keep a dated snapshot of each monthly download, so outcomes can be tracked as "In progress" complaints close (a real vintage analysis instead of one snapshot).
+- Normalise company volume by size (e.g. accounts or assets from public filings) so scorecards compare like with like.
+- Schedule the monthly refresh and alert on the dbt freshness and test results.
 
 ## How this was built
 

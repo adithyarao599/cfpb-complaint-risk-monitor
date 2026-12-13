@@ -6,3 +6,6 @@ psycopg[binary]==3.3.10   # PostgreSQL driver for Python
 matplotlib==3.11.2        # charts in the analysis notebook
 dbt-core==1.12.8          # pinned stable (pip otherwise picks a beta)
 dbt-postgres==1.11.0      # dbt adapter for PostgreSQL
+nbformat==5.11.1          # read/write the analysis notebook
+nbclient==0.11.0          # execute the notebook headlessly so outputs are saved
+ipykernel==7.4.0          # Python kernel the notebook runs on
