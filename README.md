@@ -127,6 +127,7 @@ pandas, psycopg, matplotlib), Power BI Desktop.
 - **Recent outcomes are unsettled.** 18.3% of October and 49.2% of November 2026 complaints were still "In progress" when downloaded, so timely and relief rates stop at September 2026.
 - **Emerging-issue flags burst when everything rises at once** (62 of 113 established issues in January 2025). A count-based z-score cannot separate a market-wide surge from an issue-specific one.
 - **Populations are 2025 estimates**, applied to a December 2025 to November 2026 window.
+- **The CFPB revises recent months.** Re-checked against the API on 13 December 2026, one day after the download, October 2026 had 4,939 fewer complaints (−0.68%) and September and November differed by under 0.01%. All earlier months still matched exactly. Results describe the 12 December snapshot.
 - **One snapshot, refreshed by hand.** The data is a single download; there is no scheduler, and the Power BI file must be refreshed manually.
 
 ## What I would do next
