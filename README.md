@@ -20,7 +20,16 @@ It asks one question: **which financial products, issues and companies show risi
 
 ## Pipeline
 
-*TODO: diagram.* CFPB API → Python ingestion → PostgreSQL `raw` → dbt `staging` → dbt `marts` → Power BI.
+CFPB API → Python ingestion → PostgreSQL `raw` → dbt `staging` → dbt `marts` → Power BI.
+
+| Layer | Objects |
+|---|---|
+| raw | `raw.complaints` (15,123,045 rows, all text) |
+| staging (views) | `stg_complaints`, seeds `census_states`, `product_groups` |
+| marts: star schema (tables) | `fct_complaints` (one row per complaint), `dim_company`, `dim_product`, `dim_date`, `dim_state` |
+| marts: risk (tables) | `mart_monthly_product`, `mart_company_scorecard`, `mart_emerging_issues`, `mart_state_rates` |
+
+`dbt build` runs 113 tests. Full lineage diagram (generated from dbt's manifest): [docs/LINEAGE.md](docs/LINEAGE.md).
 
 ## How to run
 
@@ -37,7 +46,9 @@ python -m venv .venv
 .venv\Scripts\python -m unittest discover -s ingestion/tests -t .
 .venv\Scripts\python -m ingestion.fetch_census   # optional: rebuild the committed Census seed
 .\scripts\dbt.ps1 source freshness                # warn if raw data is over 35 days old
-.\scripts\dbt.ps1 build                           # seeds, models and all tests, about 2 minutes
+.\scripts\dbt.ps1 build                           # seeds, models and 113 tests, about 4 minutes
+.\scripts\dbt.ps1 docs generate                   # then: .\scripts\dbt.ps1 docs serve
+.venv\Scripts\python scripts/lineage_to_mermaid.py # refresh docs/LINEAGE.md
 ```
 
 `scripts/dbt.ps1` loads `.env` into the environment and runs dbt from `dbt_project/`; `profiles.yml` holds no secrets.
@@ -48,7 +59,15 @@ PostgreSQL 16 (Docker), dbt (dbt-postgres), Python (requests, pandas, psycopg, m
 
 ## Limitations
 
-*TODO: complaints are not a statistical sample; volume depends on company size; narratives removed by the CFPB; credit reporting dominates volume; thresholds are judgement calls.*
+- **Complaints are not a statistical sample.** They come from consumers who chose to complain to the CFPB, so they show where friction is reported, not how common a problem is.
+- **Volume depends on company size and market share.** A big lender gets more complaints simply because it has more customers. The data has no customer counts, so the scorecard compares rates (timely, relief) within a product, not raw counts.
+- **Credit reporting dominates:** 86.5% of 2024, 88.4% of 2025 and 91.2% of 2026 complaints, mostly about the three national credit bureaus. Every mart can be read without it.
+- **No consumer ID.** We cannot tell many people from a few repeat filers or filing services. Some states reach several thousand credit reporting complaints per 100,000 residents a year, which this data alone cannot explain.
+- **Recent outcomes are unsettled.** 18.3% of October and 49.2% of November 2026 complaints were still "In progress" when downloaded, so timely and relief rates stop at September 2026.
+- **The CFPB no longer publishes narratives**, so there is no text analysis.
+- **Thresholds are judgement calls:** 100 complaints to be ranked, z ≥ 2 and 50 complaints for an emerging issue, a 12-month baseline. They are variables in `dbt_project.yml`, with reasons in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Emerging-issue flags burst when everything rises at once** (62 of 113 established issues in January 2025). A count-based z-score cannot separate a market-wide surge from an issue-specific one.
+- **Populations are 2025 estimates** applied to a December 2025 to November 2026 window.
 
 ## How this was built
 
