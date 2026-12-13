@@ -122,7 +122,7 @@ pandas, psycopg, matplotlib), Power BI Desktop.
 - **Volume depends on company size and market share.** A large lender gets more complaints because it has more customers. The data has no customer counts, so the scorecard compares rates within a product, not raw volumes.
 - **Credit reporting dominates volume:** 86.5% of 2024, 88.4% of 2025 and 91.2% of 2026 complaints, mostly about the three national credit bureaus. Every mart can be read without it.
 - **The CFPB removed complaint narratives in August 2026.** Neither the API nor the bulk file has them, so there is no text analysis.
-- **Thresholds are judgement calls:** 100 complaints for a company to be ranked, z ≥ 2 and at least 50 complaints for an emerging issue, a 12-month baseline. They are variables in `dbt_project.yml`, with reasons in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Thresholds are judgement calls:** 100 complaints for a company to be ranked, z ≥ 2 and at least 50 complaints for an emerging issue, a 12-month baseline. They are variables in `dbt_project.yml`, each with a comment on why.
 - **No consumer ID.** We cannot tell many people from a few repeat filers or filing services. Some states reach several thousand credit reporting complaints per 100,000 residents a year, which this data cannot explain.
 - **Recent outcomes are unsettled.** 18.3% of October and 49.2% of November 2026 complaints were still "In progress" when downloaded, so timely and relief rates stop at September 2026.
 - **Emerging-issue flags burst when everything rises at once** (62 of 113 established issues in January 2025). A count-based z-score cannot separate a market-wide surge from an issue-specific one.
@@ -139,9 +139,9 @@ pandas, psycopg, matplotlib), Power BI Desktop.
 
 ## Documentation
 
-- [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPLAINED.md): the whole project in plain English.
-- [docs/DECISIONS.md](docs/DECISIONS.md): design decisions and their trade-offs.
-- [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md) and [docs/GLOSSARY.md](docs/GLOSSARY.md).
+- [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): every column in the marts.
+- [docs/LINEAGE.md](docs/LINEAGE.md): how the dbt models depend on each other.
+- [powerbi/BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md): how the Power BI report is built.
 
 ## How this was built
 

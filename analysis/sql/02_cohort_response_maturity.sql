@@ -5,7 +5,7 @@
 -- Why     : we only have one snapshot, so each received-month cohort is seen
 --           at a different age. Young cohorts are still "In progress", and
 --           the ones already closed may close differently. This is the
---           evidence for the response maturity cutoff (ADR-012).
+--           evidence for the response maturity cutoff.
 -- Run     : against marts after `dbt build`.
 
 with cohorts as (

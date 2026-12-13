@@ -5,7 +5,7 @@
 --     z_score = (complaints - trailing mean) / trailing standard deviation
 -- Flagged when z >= var emerging_z_threshold (2), complaints >= var
 -- emerging_min_complaints (50) and the issue had complaints in each of the
--- 12 previous months. See ADR-014 for why, and for the limits of this method.
+-- 12 previous months. README Limitations covers the limits of this method.
 
 with complaints as (
 

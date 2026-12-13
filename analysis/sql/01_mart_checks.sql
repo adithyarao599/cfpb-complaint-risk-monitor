@@ -1,6 +1,6 @@
 -- 01_mart_checks.sql
 -- Purpose : sanity checks on the Session 4 marts, and the source of the
---           mart-related numbers quoted in README.md and DECISIONS.md.
+--           mart-related numbers quoted in README.md.
 -- Run     : after `.\scripts\dbt.ps1 build`, against the marts schema.
 -- Author  : built with Claude Code, 2026-12-13.
 
@@ -58,7 +58,7 @@ from marts.mart_state_rates
 where rank_per_100k <= 5 or rank_per_100k >= 50
 order by rank_per_100k;
 
--- 5. Product relief benchmarks in the scorecard window (ADR-013).
+-- 5. Product relief benchmarks in the scorecard window.
 select distinct
     product_group,
     product_relief_rate,
@@ -66,7 +66,7 @@ select distinct
 from marts.mart_company_scorecard
 order by product_relief_rate;
 
--- 6. Issue history used to set the emerging-issue guards (ADR-014):
+-- 6. Issue history used to set the emerging-issue guards:
 --    how many product/issue pairs first appeared after January 2024, and
 --    the distribution of pair counts in the latest month.
 with first_seen as (

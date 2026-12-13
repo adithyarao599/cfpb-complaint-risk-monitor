@@ -1,5 +1,5 @@
 -- Every received date must fall inside the slice we chose to load
--- (ADR-002) and never in the future. A date outside it means the fetch
+-- and never in the future. A date outside it means the fetch
 -- window or the date parsing in stg_complaints is wrong.
 select
     complaint_id,

@@ -3,7 +3,7 @@
 Five findings from CFPB complaints received 2024-01-01 to 2026-11-30 (15,123,045 complaints, downloaded
 2026-12-12). Every number below comes from a saved query; the source is named under each finding.
 Response-quality figures (timely, relief) use complaints received up to 2026-09-30 only, because later
-months were still largely "In progress" when downloaded (ADR-012).
+months were still largely "In progress" when downloaded.
 
 **Read these as signals, not verdicts.** Complaints come from consumers who chose to complain; they are not
 a sample of all customers, and a large company gets more complaints simply by having more customers.
