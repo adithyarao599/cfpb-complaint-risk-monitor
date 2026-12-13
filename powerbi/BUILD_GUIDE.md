@@ -535,6 +535,13 @@ late or rarely give relief, compared with the product as a whole.
    - measure **Company Relief Rate** → `Relief rate`
    - measure **Product Relief Benchmark** → `Product relief`
    - measure **Relief Gap vs Product** → `Relief gap`
+
+   These four measures are inside the **`mart_company_scorecard`** table in
+   the Data pane (calculator icon). **Do not** use *Timely Rate* or *Relief
+   Rate* from `mart_monthly_product`, or the `timely_rate` / `relief_rate`
+   columns. The monthly table has no company column, so its measures
+   would show the same whole-product number on every company row, and
+   over a different time window.
 3. Show only the ranked companies (skill G): drag
    `mart_company_scorecard` → `is_ranked` into **Filters on this visual**,
    choose **Basic filtering** and tick **True**.
