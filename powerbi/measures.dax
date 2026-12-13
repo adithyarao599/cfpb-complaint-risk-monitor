@@ -1,0 +1,228 @@
+// measures.dax: every measure in the Consumer Complaint Risk Monitor report.
+//
+// How to use: in Power BI Desktop open DAX query view (left bar), paste this
+// whole file and press Run. The EVALUATE checks at the bottom print the
+// numbers the report must show; compare them with the "Expected" comments,
+// which come from analysis/sql/07_powerbi_checks.sql. Then click
+// "Update model with changes" to save the measures into the model.
+// BUILD_GUIDE.md lists the format string for each measure.
+//
+// Rule behind every rate here: add up the counts first, divide once.
+// Averaging stored rates would give a 10-complaint month the same weight as
+// a 500,000-complaint month.
+
+DEFINE
+
+    // ---------- Trend page: mart_monthly_product ----------
+
+    // 1. Base count. Every other trend measure is built on this one.
+    MEASURE mart_monthly_product[Total Complaints] =
+        SUM ( mart_monthly_product[complaints] )
+
+    // 2. Credit reporting is about 90% of complaints and three companies
+    //    get most of it, so most questions need the rest shown separately.
+    MEASURE mart_monthly_product[Complaints ex Credit Reporting] =
+        CALCULATE (
+            [Total Complaints],
+            dim_product_group[is_credit_reporting] = FALSE ()
+        )
+
+    // 3. How much of the selection is credit reporting.
+    MEASURE mart_monthly_product[Credit Reporting Share] =
+        DIVIDE (
+            [Total Complaints] - [Complaints ex Credit Reporting],
+            [Total Complaints]
+        )
+
+    // 4. Same days one year earlier. Only days up to the last loaded month
+    //    are shifted: if the slicer runs to 31 Dec 2026, December 2025 must
+    //    not be compared with a December 2026 that has no data yet.
+    MEASURE mart_monthly_product[Complaints Same Period LY] =
+        VAR last_loaded_day =
+            EOMONTH (
+                CALCULATE ( MAX ( mart_monthly_product[month_start] ), REMOVEFILTERS () ),
+                0
+            )
+        VAR loaded_days_in_selection =
+            FILTER (
+                VALUES ( dim_date[date_day] ),
+                dim_date[date_day] <= last_loaded_day
+            )
+        RETURN
+            CALCULATE ( [Total Complaints], SAMEPERIODLASTYEAR ( loaded_days_in_selection ) )
+
+    // 5. Year-over-year change as a fraction. Blank when the selection
+    //    starts less than a year after the data does (2024 has no prior year).
+    MEASURE mart_monthly_product[YoY Growth] =
+        VAR first_loaded_day =
+            CALCULATE ( MIN ( mart_monthly_product[month_start] ), REMOVEFILTERS () )
+        VAR first_selected_day = MIN ( dim_date[date_day] )
+        VAR last_year = [Complaints Same Period LY]
+        RETURN
+            IF (
+                EDATE ( first_selected_day, -12 ) >= first_loaded_day,
+                DIVIDE ( [Total Complaints] - last_year, last_year )
+            )
+
+    // 6. Share answered on time. Mature months only (on or before the
+    //    2026-09-30 cutoff), matching the mart's own timely_rate column.
+    MEASURE mart_monthly_product[Timely Rate] =
+        CALCULATE (
+            DIVIDE (
+                SUM ( mart_monthly_product[timely_complaints] ),
+                SUM ( mart_monthly_product[complaints] )
+            ),
+            mart_monthly_product[is_response_mature] = TRUE ()
+        )
+
+    // 7. Share of closed complaints with relief. Mature months only, because
+    //    recent complaints are still open and would pull the rate down.
+    MEASURE mart_monthly_product[Relief Rate] =
+        CALCULATE (
+            DIVIDE (
+                SUM ( mart_monthly_product[relief_complaints] ),
+                SUM ( mart_monthly_product[closed_complaints] )
+            ),
+            mart_monthly_product[is_response_mature] = TRUE ()
+        )
+
+    // ---------- Company page: mart_company_scorecard ----------
+    // The scorecard covers a fixed window (2025-10-01 to 2026-09-30), so it
+    // has no date relationship and the date slicer does not touch it.
+
+    // 8. Share of a company's closed complaints that got relief.
+    MEASURE mart_company_scorecard[Company Relief Rate] =
+        DIVIDE (
+            SUM ( mart_company_scorecard[relief_complaints] ),
+            SUM ( mart_company_scorecard[closed_complaints] )
+        )
+
+    // 9. Share of a company's complaints answered on time.
+    MEASURE mart_company_scorecard[Company Timely Rate] =
+        DIVIDE (
+            SUM ( mart_company_scorecard[complaints] )
+                - SUM ( mart_company_scorecard[untimely_complaints] ),
+            SUM ( mart_company_scorecard[complaints] )
+        )
+
+    // 10. The whole product's relief rate, shown on every company row.
+    //     REMOVEFILTERS forgets which company the row is (and the "ranked
+    //     only" visual filter) but keeps the product filter. Blank unless one
+    //     product is selected: comparing a company that sells mortgages and
+    //     credit cards with a blended benchmark would mislead.
+    MEASURE mart_company_scorecard[Product Relief Benchmark] =
+        IF (
+            HASONEVALUE ( mart_company_scorecard[product_group] ),
+            CALCULATE (
+                [Company Relief Rate],
+                REMOVEFILTERS (
+                    mart_company_scorecard[company_key],
+                    mart_company_scorecard[company_name],
+                    mart_company_scorecard[is_ranked]
+                )
+            )
+        )
+
+    // 11. Below zero = the company gives relief less often than the product
+    //     as a whole. A prompt to look closer, not proof of poor treatment.
+    MEASURE mart_company_scorecard[Relief Gap vs Product] =
+        IF (
+            NOT ISBLANK ( [Product Relief Benchmark] ),
+            [Company Relief Rate] - [Product Relief Benchmark]
+        )
+
+    // ---------- Early-warning page: mart_emerging_issues, mart_state_rates ----------
+
+    // 12. How many product + issue pairs are flagged in the newest month.
+    //     "+ 0" shows 0 instead of a blank card when nothing is flagged.
+    MEASURE mart_emerging_issues[Flagged Issues Latest Month] =
+        CALCULATE (
+            COUNTROWS ( mart_emerging_issues ),
+            mart_emerging_issues[is_emerging] = TRUE (),
+            mart_emerging_issues[is_latest_month] = TRUE ()
+        ) + 0
+
+    // 13. The line an issue must cross to be flagged: trailing 12-month mean
+    //     plus 2 standard deviations. Only defined for exactly one product,
+    //     issue and month; issue names repeat across products, so the row
+    //     count is checked rather than the issue alone.
+    MEASURE mart_emerging_issues[Alert Threshold] =
+        IF (
+            COUNTROWS ( mart_emerging_issues ) = 1,
+            SUM ( mart_emerging_issues[trailing_12m_mean] )
+                + 2 * SUM ( mart_emerging_issues[trailing_12m_sd] )
+        )
+
+    // 14. Complaints per 100,000 residents without credit reporting, summed
+    //     over the selected states. Areas with no Census population
+    //     (territories other than Puerto Rico, military mail) are left out
+    //     of both sides of the division.
+    MEASURE mart_state_rates[Complaints per 100k ex Credit Reporting] =
+        VAR areas_with_population =
+            FILTER ( mart_state_rates, NOT ISBLANK ( mart_state_rates[population_2025] ) )
+        RETURN
+            DIVIDE (
+                SUMX ( areas_with_population, mart_state_rates[complaints_12m_ex_credit_reporting] ),
+                SUMX ( areas_with_population, mart_state_rates[population_2025] )
+            ) * 100000
+
+// ---------- Checks: run these, compare with the Expected comments ----------
+
+// Check 1: headline cards, 2026-01-01 to 2026-11-30.
+// Expected: complaints 6,945,879; same period LY 4,930,446; YoY 0.4088;
+//           YoY ex credit reporting 0.0652; credit reporting share 0.9117;
+//           timely rate 0.9953; relief rate 0.3129.
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "complaints", [Total Complaints],
+        "same period LY", [Complaints Same Period LY],
+        "yoy growth", [YoY Growth],
+        "yoy growth ex credit reporting",
+            CALCULATE ( [YoY Growth], dim_product_group[is_credit_reporting] = FALSE () ),
+        "credit reporting share", [Credit Reporting Share],
+        "timely rate", [Timely Rate],
+        "relief rate", [Relief Rate]
+    ),
+    DATESBETWEEN ( dim_date[date_day], DATE ( 2026, 1, 1 ), DATE ( 2026, 11, 30 ) )
+)
+
+// Check 2: per product group, same period.
+// Expected (yoy): Personal loan 0.6482, Mortgage 0.4987, ... Money transfer -0.5386.
+// Expected (timely): Student loan 0.6388. Full list in 07_powerbi_checks.sql, P3.
+EVALUATE
+CALCULATETABLE (
+    ADDCOLUMNS (
+        VALUES ( dim_product_group[product_group] ),
+        "complaints", [Total Complaints],
+        "yoy growth", [YoY Growth],
+        "timely rate", [Timely Rate],
+        "relief rate", [Relief Rate]
+    ),
+    DATESBETWEEN ( dim_date[date_day], DATE ( 2026, 1, 1 ), DATE ( 2026, 11, 30 ) )
+)
+ORDER BY [yoy growth] DESC
+
+// Check 3: scorecard, Student loan, ranked companies.
+// Expected: MOHELA timely 0.2759, relief 0.0059, benchmark 0.0171, gap -0.0112.
+EVALUATE
+CALCULATETABLE (
+    ADDCOLUMNS (
+        VALUES ( mart_company_scorecard[company_name] ),
+        "timely rate", [Company Timely Rate],
+        "relief rate", [Company Relief Rate],
+        "benchmark", [Product Relief Benchmark],
+        "gap", [Relief Gap vs Product]
+    ),
+    dim_product_group[product_group] = "Student loan",
+    mart_company_scorecard[is_ranked] = TRUE ()
+)
+ORDER BY [timely rate] ASC
+
+// Check 4: early-warning card and state rate. Expected: 9 flagged issues;
+// 193.0 complaints per 100k without credit reporting across all areas.
+EVALUATE
+ROW (
+    "flagged issues latest month", [Flagged Issues Latest Month],
+    "per 100k ex credit reporting", [Complaints per 100k ex Credit Reporting]
+)
