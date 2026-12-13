@@ -651,8 +651,13 @@ month, and which states complain most for their population.
    - `trailing_12m_mean` → `12-month avg`
    - `z_score` → `z`
    **Important:** the last three must be **summed**, not "Don't
-   summarize". In the Columns well, click the down-arrow next to each of
-   `Complaints`, `12-month avg` and `z` and make sure **Sum** is ticked. If
+   summarize". Set this on the columns themselves first: in **Table
+   view**, click `complaints`, `trailing_12m_mean` and `z_score` (in
+   `mart_emerging_issues`) one at a time and set **Column tools →
+   Summarization → Sum**. Then, in the table's Columns well, click the
+   down-arrow next to each of `Complaints`, `12-month avg` and `z` and
+   make sure **Sum** is ticked. If it still will not change, remove the
+   field and drag it in again. If
    a number column is set to *Don't summarize*, Power BI treats its value
    as part of the row's identity. Clicking a row would then filter the
    line chart to "complaints = 407 and z = 5.09", which only November
