@@ -130,3 +130,44 @@ models:
         data_tests:
           - value_between:
               arguments: {min_value: 0, max_value: 1}
+
+  - name: mart_emerging_issues
+    description: >
+      Unusual monthly jumps per product group and issue. Grain: one row per
+      month, product group and issue (zero-filled). Each month is compared
+      with the 12 months before it using a z-score. Flagged when z >= 2,
+      complaints >= 50 and the issue had complaints in each of the previous
+      12 months. Mean and standard deviation are pulled up by single big
+      spikes; Session 5 compares this with a robust median/MAD version.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, product_group, issue]
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: issue
+        description: Consumer-chosen issue, or 'Not provided'.
+        data_tests: [not_null]
+      - name: complaints
+        description: Complaints about this issue in the month.
+        data_tests: [not_null]
+      - name: trailing_12m_mean
+        description: Average monthly complaints over the previous 12 months.
+      - name: trailing_12m_sd
+        description: Sample standard deviation over the previous 12 months.
+      - name: is_established
+        description: True when the issue had complaints in each of the previous 12 months.
+        data_tests: [not_null]
+      - name: z_score
+        description: (complaints - trailing mean) / trailing sd. Null without 12 months of history or when sd is 0.
+      - name: is_emerging
+        description: True when established, z >= 2 and complaints >= 50.
+        data_tests: [not_null]
+      - name: is_latest_month
+        description: True for the newest month in the data (2026-11).
+        data_tests: [not_null]
