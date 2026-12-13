@@ -17,11 +17,25 @@ models:
         data_tests: [not_null]
       - name: product_group
         description: Short product label.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product_group')
+                field: product_group
       - name: is_credit_reporting
         description: True for credit reporting.
       - name: complaints
         description: Complaints received in the month.
+        data_tests: [not_null]
+      - name: timely_complaints
+        description: Complaints answered on time. Counted for every month; use only mature months for rates.
+        data_tests: [not_null]
+      - name: closed_complaints
+        description: Complaints with a known outcome (relief or not).
+        data_tests: [not_null]
+      - name: relief_complaints
+        description: Closed complaints that got monetary or non-monetary relief.
         data_tests: [not_null]
       - name: prev_month_complaints
         description: Complaints in the previous month (LAG 1).
@@ -79,7 +93,12 @@ models:
         data_tests: [not_null]
       - name: product_group
         description: Short product label.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product_group')
+                field: product_group
       - name: complaints
         description: Complaints in the window.
         data_tests: [not_null]
@@ -87,6 +106,9 @@ models:
         description: Complaints with a known outcome (relief or not).
       - name: untimely_complaints
         description: Complaints not answered within the CFPB time limit.
+      - name: relief_complaints
+        description: Closed complaints with monetary or non-monetary relief.
+        data_tests: [not_null]
       - name: share_of_product_complaints
         description: This company's share of the product group's complaints.
         data_tests:
@@ -149,7 +171,12 @@ models:
         data_tests: [not_null]
       - name: product_group
         description: Short product label.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product_group')
+                field: product_group
       - name: issue
         description: Consumer-chosen issue, or 'Not provided'.
         data_tests: [not_null]

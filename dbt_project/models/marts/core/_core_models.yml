@@ -30,6 +30,21 @@ models:
         description: True where a Census population exists (50 states, DC, Puerto Rico).
         data_tests: [not_null]
 
+  - name: dim_product_group
+    description: >
+      One row per short product label (11 rows), from the hand-written
+      product_groups seed. Lets one Power BI slicer filter every risk mart.
+    columns:
+      - name: product_group
+        description: Short product label. Primary key.
+        data_tests: [unique, not_null]
+      - name: cfpb_product
+        description: The product name as published by the CFPB.
+        data_tests: [unique, not_null]
+      - name: is_credit_reporting
+        description: True for credit reporting.
+        data_tests: [not_null]
+
   - name: dim_date
     description: One row per calendar day from 2024-01-01 to 2026-12-31.
     columns:

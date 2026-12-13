@@ -32,6 +32,7 @@ company_product as (
         count(*)                                      as complaints,
         count(*) filter (where not is_timely)         as untimely_complaints,
         count(*) filter (where is_relief is not null) as closed_complaints,
+        count(*) filter (where is_relief)             as relief_complaints,
         -- avg() of a 0/1 value is the share of 1s; nulls (open complaints)
         -- are skipped automatically.
         avg(is_timely::int)                           as timely_rate,
@@ -96,6 +97,7 @@ select
     ranked.complaints,
     ranked.closed_complaints,
     ranked.untimely_complaints,
+    ranked.relief_complaints,
     round(ranked.share_of_product_complaints, 4)                   as share_of_product_complaints,
     round(ranked.timely_rate, 4)                                   as timely_rate,
     round(ranked.relief_rate, 4)                                   as relief_rate,

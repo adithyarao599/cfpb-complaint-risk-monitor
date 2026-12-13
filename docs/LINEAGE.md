@@ -8,35 +8,37 @@ flowchart LR
     n0["dim_company"]:::core
     n1["dim_date"]:::core
     n2["dim_product"]:::core
-    n3["dim_state"]:::core
-    n4["fct_complaints"]:::core
-    n5["mart_company_scorecard"]:::risk
-    n6["mart_emerging_issues"]:::risk
-    n7["mart_monthly_product"]:::risk
-    n8["mart_state_rates"]:::risk
-    n9["stg_complaints"]:::staging
-    n10["census_states"]:::seed
-    n11["product_groups"]:::seed
-    n12["raw._load_log"]:::source
-    n13["raw.complaints"]:::source
-    n9 --> n0
-    n9 --> n2
-    n10 --> n3
-    n9 --> n4
-    n0 --> n5
-    n2 --> n5
-    n4 --> n5
-    n1 --> n6
+    n3["dim_product_group"]:::core
+    n4["dim_state"]:::core
+    n5["fct_complaints"]:::core
+    n6["mart_company_scorecard"]:::risk
+    n7["mart_emerging_issues"]:::risk
+    n8["mart_monthly_product"]:::risk
+    n9["mart_state_rates"]:::risk
+    n10["stg_complaints"]:::staging
+    n11["census_states"]:::seed
+    n12["product_groups"]:::seed
+    n13["raw._load_log"]:::source
+    n14["raw.complaints"]:::source
+    n10 --> n0
+    n10 --> n2
+    n12 --> n3
+    n11 --> n4
+    n10 --> n5
+    n0 --> n6
     n2 --> n6
-    n4 --> n6
+    n5 --> n6
     n1 --> n7
     n2 --> n7
-    n4 --> n7
+    n5 --> n7
+    n1 --> n8
     n2 --> n8
-    n3 --> n8
-    n4 --> n8
-    n11 --> n9
-    n13 --> n9
+    n5 --> n8
+    n2 --> n9
+    n4 --> n9
+    n5 --> n9
+    n12 --> n10
+    n14 --> n10
     classDef source fill:#eeeeee,stroke:#777
     classDef seed fill:#fff4d6,stroke:#b8860b
     classDef staging fill:#dceeff,stroke:#3a78b5
