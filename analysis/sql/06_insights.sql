@@ -26,6 +26,28 @@ from marts.mart_monthly_product
 group by product_group
 order by growth desc;
 
+-- F1d. Total growth Jan-Nov 2026 vs Jan-Nov 2025, with and without credit
+--      reporting, and without both credit reporting and money transfer
+--      (whose 2025 base is inflated by the January 2025 surge, see F2).
+select
+    segment,
+    sum(complaints) filter (where month_start between '2025-01-01' and '2025-11-01') as jan_nov_2025,
+    sum(complaints) filter (where month_start between '2026-01-01' and '2026-11-01') as jan_nov_2026,
+    round(sum(complaints) filter (where month_start between '2026-01-01' and '2026-11-01')::numeric
+          / sum(complaints) filter (where month_start between '2025-01-01' and '2025-11-01') - 1, 4) as growth
+from (
+    select 'All products' as segment, month_start, complaints
+    from marts.mart_monthly_product
+    union all
+    select 'Excluding credit reporting', month_start, complaints
+    from marts.mart_monthly_product where not is_credit_reporting
+    union all
+    select 'Excluding credit reporting and money transfer', month_start, complaints
+    from marts.mart_monthly_product where not is_credit_reporting and product_group <> 'Money transfer'
+) as segments
+group by segment
+order by segment;
+
 -- F2a. Money transfer complaints per month around January 2025, and the
 --      two companies behind the surge.
 select
