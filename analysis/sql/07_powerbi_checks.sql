@@ -94,3 +94,21 @@ from marts.mart_company_scorecard
 where product_group = 'Bank account' and is_ranked
 order by complaints desc
 limit 4;
+
+-- P8: scorecard page as captured in docs/screenshots/02_companies.png
+-- (Prepaid card selected): ranked companies, benchmark, and the late-response
+-- bars, whose 5th place is a three-way tie at 5.
+select company_name, complaints,
+       round(1 - untimely_complaints::numeric / complaints, 4)              as timely_rate,
+       round(relief_complaints::numeric / nullif(closed_complaints, 0), 4)  as relief_rate,
+       product_relief_rate,
+       relief_rate_vs_product
+from marts.mart_company_scorecard
+where product_group = 'Prepaid card' and is_ranked
+order by complaints desc;
+
+select company_name, untimely_complaints
+from marts.mart_company_scorecard
+where product_group = 'Prepaid card'
+order by untimely_complaints desc, company_name
+limit 7;

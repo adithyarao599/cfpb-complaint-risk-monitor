@@ -597,6 +597,10 @@ The colour shows at a glance which companies are below (red) or above
 6. Position: Horizontal **816**, Vertical **124**, Width **440**, Height
    **572**.
 
+**Ties still add bars.** Top N keeps every company tied at the cut-off.
+For Prepaid card, 4th to 6th place all have 5 late complaints, so the chart
+shows 6 bars. That is correct behaviour, not an error.
+
 **Why top 5 and not top 10?** For student loans the 6th and 7th companies
 both have 9 late complaints. Power BI's Top N keeps ties, so "top 10" would
 show 11 bars. Two companies account for almost all late responses, and the
@@ -745,7 +749,9 @@ is 226.6, so there is no tie at the cut-off.
      click the pop-up notification and save the image.
 3. Use these names in the project folder:
    - `docs/screenshots/01_trends.png`
-   - `docs/screenshots/02_companies.png` (with Student loan selected)
+   - `docs/screenshots/02_companies.png` (the saved one uses Prepaid card:
+     with Student loan, MOHELA's long name pushed the Relief gap column
+     out of view)
    - `docs/screenshots/03_early_warning.png` (with the first table row
      clicked)
 
