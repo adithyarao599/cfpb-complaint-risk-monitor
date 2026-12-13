@@ -96,6 +96,11 @@ select
     product_group,
     is_credit_reporting,
     complaints,
+    -- Counts behind the rates, so Power BI can add them up across months
+    -- and products and divide once, instead of averaging rates.
+    timely_complaints,
+    closed_complaints,
+    relief_complaints,
     prev_month_complaints,
     same_month_last_year_complaints,
     round((complaints - prev_month_complaints)::numeric
