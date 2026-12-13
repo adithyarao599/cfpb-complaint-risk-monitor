@@ -145,10 +145,14 @@ DEFINE
     // 13. The line an issue must cross to be flagged: trailing 12-month mean
     //     plus 2 standard deviations. Only defined for exactly one product,
     //     issue and month; issue names repeat across products, so the row
-    //     count is checked rather than the issue alone.
+    //     count is checked rather than the issue alone. The mart fills the
+    //     mean from the second month on (with fewer than 12 months), but a
+    //     z-score only exists once 12 months of history do, so the line is
+    //     drawn only where z_score is not blank.
     MEASURE mart_emerging_issues[Alert Threshold] =
         IF (
-            COUNTROWS ( mart_emerging_issues ) = 1,
+            COUNTROWS ( mart_emerging_issues ) = 1
+                && NOT ISBLANK ( MAX ( mart_emerging_issues[z_score] ) ),
             SUM ( mart_emerging_issues[trailing_12m_mean] )
                 + 2 * SUM ( mart_emerging_issues[trailing_12m_sd] )
         )
