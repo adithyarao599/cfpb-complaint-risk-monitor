@@ -171,3 +171,35 @@ models:
       - name: is_latest_month
         description: True for the newest month in the data (2026-11).
         data_tests: [not_null]
+
+  - name: mart_state_rates
+    description: >
+      Complaints per 100,000 residents by state over the latest 12 loaded
+      months (2025-12-01 to 2026-11-30), with and without credit reporting.
+      Grain: one row per state code in dim_state. Rates and ranks exist
+      only where Census publishes a population (50 states, DC, Puerto
+      Rico). Complaints with no state are excluded.
+    columns:
+      - name: state_code
+        description: USPS code. Primary key.
+        data_tests: [unique, not_null]
+      - name: state_name
+        description: Full name.
+      - name: state_type
+        description: State, District, Territory, Military mail or Freely associated state.
+      - name: population_2025
+        description: Census Vintage 2025 estimate for 1 July 2025.
+      - name: complaints_12m
+        description: Complaints in the window from consumers in this state.
+        data_tests: [not_null]
+      - name: complaints_12m_ex_credit_reporting
+        description: Same, excluding credit reporting.
+        data_tests: [not_null]
+      - name: complaints_per_100k
+        description: complaints_12m per 100,000 residents.
+      - name: complaints_per_100k_ex_credit_reporting
+        description: Non-credit-reporting complaints per 100,000 residents.
+      - name: rank_per_100k
+        description: 1 = highest rate among the 52 areas with a population.
+      - name: rank_per_100k_ex_credit_reporting
+        description: Same ranking without credit reporting.
