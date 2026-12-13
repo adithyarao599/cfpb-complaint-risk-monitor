@@ -108,20 +108,19 @@ DEFINE
         )
 
     // 10. The whole product's relief rate, shown on every company row.
-    //     REMOVEFILTERS forgets which company the row is (and the "ranked
-    //     only" visual filter) but keeps the product filter. Blank unless one
-    //     product is selected: comparing a company that sells mortgages and
-    //     credit cards with a blended benchmark would mislead.
+    //     REMOVEFILTERS ( table ) drops every filter on the scorecard: the
+    //     row's company, the "ranked only" visual filter, and any other
+    //     column the visual happens to group by. VALUES then puts back only
+    //     the product currently selected. Blank unless one product is
+    //     selected: comparing a company that sells mortgages and credit
+    //     cards with a blended benchmark would mislead.
     MEASURE mart_company_scorecard[Product Relief Benchmark] =
         IF (
             HASONEVALUE ( mart_company_scorecard[product_group] ),
             CALCULATE (
                 [Company Relief Rate],
-                REMOVEFILTERS (
-                    mart_company_scorecard[company_key],
-                    mart_company_scorecard[company_name],
-                    mart_company_scorecard[is_ranked]
-                )
+                REMOVEFILTERS ( mart_company_scorecard ),
+                VALUES ( mart_company_scorecard[product_group] )
             )
         )
 

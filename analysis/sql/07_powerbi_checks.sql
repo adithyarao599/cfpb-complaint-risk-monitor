@@ -85,3 +85,12 @@ select
         as per_100k_ex_credit_reporting_all_areas
 from marts.mart_state_rates
 where population_2025 is not null;
+
+-- P7: scorecard page with Bank account selected. Product relief must be the
+-- same on every row (0.1836); a gap of 0 everywhere means the benchmark
+-- measure is returning each company's own rate.
+select company_name, complaints, relief_rate, product_relief_rate, relief_rate_vs_product
+from marts.mart_company_scorecard
+where product_group = 'Bank account' and is_ranked
+order by complaints desc
+limit 4;

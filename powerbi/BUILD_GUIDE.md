@@ -753,6 +753,13 @@ value → Display units** to **None**.
 **YoY Growth is blank.** The date slicer starts before 2025, so there is
 no full year before it to compare with. This is intended.
 
+**Relief gap is 0.0% on every row and the column stays grey.** Product
+relief is showing each company's own rate instead of the product's. Check
+that the *Product relief* field in the table really is **Product Relief
+Benchmark** (hover over it in the Columns well), and that its formula
+matches measure 10 in `measures.dax`. With Bank account selected, every row
+should show 18.4%.
+
 **Product relief and Relief gap are blank.** More than one product is
 selected. Turn on **Single select** in the page 2 slicer.
 
