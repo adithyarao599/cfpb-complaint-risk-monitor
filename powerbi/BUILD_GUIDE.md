@@ -650,6 +650,13 @@ month, and which states complain most for their population.
    - `complaints` → `Complaints`
    - `trailing_12m_mean` → `12-month avg`
    - `z_score` → `z`
+   **Important:** the last three must be **summed**, not "Don't
+   summarize". In the Columns well, click the down-arrow next to each of
+   `Complaints`, `12-month avg` and `z` and make sure **Sum** is ticked. If
+   a number column is set to *Don't summarize*, Power BI treats its value
+   as part of the row's identity. Clicking a row would then filter the
+   line chart to "complaints = 407 and z = 5.09", which only November
+   matches, and the line chart would show a single dot.
 2. Add two visual filters (skill G), ticking **True** for both:
    - `is_latest_month`: only November 2026.
    - `is_emerging`: only flagged rows.
@@ -659,6 +666,11 @@ month, and which states complain most for their population.
 5. Title: `Flagged in November 2026`.
 6. Position: Horizontal **24**, Vertical **180**, Width **748**, Height
    **290**.
+7. Stop row clicks from changing the card: with the table selected, go to
+   **Format → Edit interactions** and click **None** on the **Flagged
+   Issues** card (and on the state bar chart). Click **Edit interactions**
+   again to finish. The card then always shows 9, and clicking a row
+   filters only the line chart.
 
 #### 3.5 Line chart: one issue's history
 
@@ -762,6 +774,15 @@ should show 18.4%.
 
 **Product relief and Relief gap are blank.** More than one product is
 selected. Turn on **Single select** in the page 2 slicer.
+
+**The page 3 line chart shows one dot (November 2026) after clicking a row.**
+A number column in the table is set to *Don't summarize*, so the click
+filters on its value too. Set `Complaints`, `12-month avg` and `z` to **Sum**
+(step 3.4).
+
+**The flagged-issues card shows 1 instead of 9.** A table row is selected and
+cross-filters the card. Set the card to **None** in Edit interactions
+(step 3.4, point 7).
 
 **Alert Threshold line is missing.** No table row is selected, or that
 month has less than 12 months of history. Click a row in the page 3 table.
