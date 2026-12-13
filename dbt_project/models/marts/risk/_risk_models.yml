@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: mart_monthly_product
+    description: >
+      Complaint trend per product group. Grain: one row per month and
+      product group (35 months x 11 groups), zero-filled. Rates and changes
+      are fractions (0.25 = 25%). Timely and relief rates are null for
+      months after the response maturity cutoff.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, product_group]
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [not_null]
+      - name: product_group
+        description: Short product label.
+        data_tests: [not_null]
+      - name: is_credit_reporting
+        description: True for credit reporting.
+      - name: complaints
+        description: Complaints received in the month.
+        data_tests: [not_null]
+      - name: prev_month_complaints
+        description: Complaints in the previous month (LAG 1).
+      - name: same_month_last_year_complaints
+        description: Complaints in the same month a year earlier (LAG 12); null in 2024.
+      - name: mom_growth
+        description: Month-over-month change as a fraction.
+      - name: yoy_growth
+        description: Year-over-year change as a fraction; null in 2024.
+      - name: rolling_3m_avg
+        description: Average complaints over this and the two previous months.
+      - name: share_of_month
+        description: This group's share of all complaints in the month.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: share_of_month_ex_credit_reporting
+        description: Share of the month's non-credit-reporting complaints; null for credit reporting.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: is_response_mature
+        description: True when the whole month is on or before the maturity cutoff.
+        data_tests: [not_null]
+      - name: timely_rate
+        description: Share of complaints answered on time. Null for immature months.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: relief_rate
+        description: Share of closed complaints that got relief. Null for immature months.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
