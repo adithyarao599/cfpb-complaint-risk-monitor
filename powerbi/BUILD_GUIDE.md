@@ -101,7 +101,11 @@ below).
 3. Four result tables appear. Compare them with the `Expected` comments in
    the file. Check 1 must show 6,945,879 complaints, YoY 0.4088 and a
    credit reporting share of 0.9117.
-4. Click **Update model with changes** to save the 14 measures.
+4. Save the 14 measures into the model. If **Update model with changes** is
+   greyed out or shows (0), click the grey **Update model: Add new measure**
+   link above each `MEASURE` line instead, top to bottom. The link then
+   disappears, and the measure shows in the Data pane with a calculator
+   icon. Press **Ctrl + S** to save the file.
 5. In **Data view**, select each measure and set its format under
    **Measure tools**:
 
@@ -247,6 +251,7 @@ aggregated marts, which are public data and not the raw complaint rows.
 | DAX error "Cannot find table mart_monthly_product" | The query still has the `marts ` prefix. Rename it in Power Query. |
 | A card shows "7M" instead of 6,945,879 | Set the card's display units to None. |
 | Alert Threshold line is missing | No table row is selected, or the issue has under 12 months of history. Click a row. |
+| "Update model with changes (0)" is greyed out | Use the **Update model: Add new measure** link above each measure (step 5.4). |
 | YoY Growth is blank | The date selection starts before 2025, so no full prior year exists. This is intended. |
 | Benchmark and gap columns are blank | More than one product is selected. Turn on single select. |
 | Cards differ from the expected numbers | Check the date slicer (1/1/2026–30/11/2026) and that no visual filter is set on the cards. |

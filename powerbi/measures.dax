@@ -4,7 +4,9 @@
 // whole file and press Run. The EVALUATE checks at the bottom print the
 // numbers the report must show; compare them with the "Expected" comments,
 // which come from analysis/sql/07_powerbi_checks.sql. Then click
-// "Update model with changes" to save the measures into the model.
+// "Update model with changes" to save the measures into the model. If that
+// button shows (0), click the "Update model: Add new measure" link above
+// each MEASURE instead.
 // BUILD_GUIDE.md lists the format string for each measure.
 //
 // Rule behind every rate here: add up the counts first, divide once.
